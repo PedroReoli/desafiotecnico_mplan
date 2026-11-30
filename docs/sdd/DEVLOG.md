@@ -19,6 +19,14 @@ Registro cronológico das decisões, solicitações, implementações e verifica
 - **Resultado observado:** `TestLoadConfigDefaultsAndValidation` aprovado (`0.580s`); `go vet` e `go build` sem erros. Docker/PostgreSQL não disponíveis neste host Windows para subir o container nesta etapa.
 - **Pendências / próximo passo:** validar `docker compose up --build` em ambiente com Docker e avançar para a Etapa 2 (Sincronização e datas).
 
+### 2026-11-30 14:17 — Etapa 2: Sincronização e datas
+- **Objetivo:** implementar `POST /sync/trips`, parsing estrito de horários locais nos fusos IANA, comparação em UTC, hash canônico do payload legado e isolamento transacional por item.
+- **Decisão e justificativa:** separação entre status operacional local e `source_payload_hash` para evitar reativação indevida ou falso conflito após cancelamento local; revalidação atômica da alocação quando versão mais nova altera horários ou garagem.
+- **Arquivos modificados:** `internal/domain/timezone.go`, `internal/domain/timezone_test.go`, `internal/domain/validation.go`, `internal/domain/schedule_rules.go`, `internal/domain/schedule_rules_test.go`, `internal/repositories/trip_repository.go`, `internal/services/sync_service.go`, `internal/services/sync_service_test.go`, `internal/handlers/http_helpers.go`, `internal/handlers/sync_handler.go`, `cmd/api/main.go`.
+- **Comandos e testes executados:** `go vet ./...`, `go test -v ./...`.
+- **Resultado observado:** todos os testes unitários em `internal/domain` (`0.538s`) e `internal/services` (`0.583s`) aprovados.
+- **Pendências / próximo passo:** avançar para Etapa 3 (Alocação e cancelamento).
+
 ## Modelo para novas entradas
 ### AAAA-MM-DD HH:MM — Etapa
 - **Objetivo:**

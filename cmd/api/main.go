@@ -12,6 +12,9 @@ import (
 
 	"github.com/mplan/escala-viagens/internal/config"
 	"github.com/mplan/escala-viagens/internal/database"
+	"github.com/mplan/escala-viagens/internal/handlers"
+	"github.com/mplan/escala-viagens/internal/repositories"
+	"github.com/mplan/escala-viagens/internal/services"
 )
 
 func main() {
@@ -49,7 +52,12 @@ func main() {
 		logger.Info("seeds aplicados com sucesso")
 	}
 
+	tripRepo := repositories.NewTripRepository(pool)
+	syncSvc := services.NewSyncService(tripRepo, cfg.MinDriverRest)
+	syncHandler := handlers.NewSyncHandler(syncSvc)
+
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /sync/trips", syncHandler.SyncTrips)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
 			http.Error(w, `{"status":"unhealthy"}`, http.StatusServiceUnavailable)

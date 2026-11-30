@@ -7,7 +7,7 @@
 | Etapa | Objetivo | Validação | Estado |
 |---|---|---|---|
 | 1 | Estrutura Go, Compose, migrations e seed | `go vet`, `go test`, `go build` aprovados (PostgreSQL ao vivo pendente por ausência de Docker/Postgres local) | Concluída (parcial: sem DB local) |
-| 2 | Sincronização e fusos | Idempotência, versões e lote parcial | Pendente |
+| 2 | Sincronização e fusos | `TestParseLocalDateTimeStrict_*`, `TestSyncTrips_*` e `go vet` aprovados | Concluída |
 | 3 | Alocação e cancelamento | Concorrência, descanso e histórico | Pendente |
 | 4 | Escala diária | Data local da origem e horários dos terminais | Pendente |
 | 5 | Exportação fixa | 80 caracteres por linha, layout e contagens | Pendente |
