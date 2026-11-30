@@ -1,0 +1,30 @@
+# Especificação funcional — versão inicial
+
+Fonte: [requisitos do desafio](../REQUISITOS.md).
+
+| ID | Requisito | Critério de aceite | Estado |
+|---|---|---|---|
+| RF-01 | Sincronizar viagens | Reenvio não duplica, versão antiga não substitui nova e erro por item é reportado | Pendente |
+| RF-02 | Alocar recursos | Impedir conflitos de motorista/veículo, exigir descanso e preservar atomicidade sob concorrência | Pendente |
+| RF-03 | Cancelar viagem | Libera recursos e preserva histórico | Pendente |
+| RF-04 | Consultar escala diária | Data local da origem e exibição dos horários nos fusos corretos | Pendente |
+| RF-05 | Exportar largura fixa | Cabeçalho, detalhes e rodapé com exatamente 80 caracteres e campos conforme layout | Pendente |
+| RNF-01 | Banco e execução | Go 1.22+, PostgreSQL 15+, migrations e seeds | Pendente |
+| RNF-02 | Qualidade | Testes automatizados para cenários críticos | Pendente |
+
+## Invariantes
+- Uma viagem é identificada unicamente pelo identificador externo.
+- Recursos não são compartilhados em intervalos conflitantes.
+- Descanso mínimo padrão de motorista é 8 horas.
+- Cancelamento impede novas alocações.
+- Instantes devem ser comparados em base temporal uniforme.
+- A exportação preserva exatamente os comprimentos e preenchimentos exigidos.
+
+## Casos de borda
+- Lote repetido, atualização fora de ordem e lote parcialmente inválido.
+- Solicitações concorrentes para mesmo motorista ou veículo.
+- Substituição de alocação que falha durante validação.
+- Viagens com chegada no dia seguinte e terminais em fusos distintos.
+- Campos de exportação sem alocação, cancelados e valores maiores que a largura disponível.
+
+Critérios adicionais que não estejam no enunciado devem ser registrados como decisões de projeto.
