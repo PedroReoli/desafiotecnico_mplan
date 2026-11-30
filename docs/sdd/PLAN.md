@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 1 | Estrutura Go, Compose, migrations e seed | `go vet`, `go test`, `go build` aprovados (PostgreSQL ao vivo pendente por ausência de Docker/Postgres local) | Concluída (parcial: sem DB local) |
 | 2 | Sincronização e fusos | `TestParseLocalDateTimeStrict_*`, `TestSyncTrips_*` e `go vet` aprovados | Concluída |
-| 3 | Alocação e cancelamento | Concorrência, descanso e histórico | Pendente |
+| 3 | Alocação e cancelamento | `TestAllocationService_*` e `go vet` aprovados (teste concorrente em Postgres ao vivo pendente de DB) | Concluída (parcial: sem DB local) |
 | 4 | Escala diária | Data local da origem e horários dos terminais | Pendente |
 | 5 | Exportação fixa | 80 caracteres por linha, layout e contagens | Pendente |
 | 6 | Testes, documentação e entrega | Comandos reproduzíveis e limitações documentadas | Pendente |

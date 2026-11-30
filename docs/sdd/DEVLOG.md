@@ -27,6 +27,14 @@ Registro cronológico das decisões, solicitações, implementações e verifica
 - **Resultado observado:** todos os testes unitários em `internal/domain` (`0.538s`) e `internal/services` (`0.583s`) aprovados.
 - **Pendências / próximo passo:** avançar para Etapa 3 (Alocação e cancelamento).
 
+### 2026-11-30 14:18 — Etapa 3: Alocação e cancelamento
+- **Objetivo:** implementar `POST /trips/{id}/allocate` e `POST /trips/{id}/cancel` com serialização transacional, validação de conflito de horário, descanso mínimo configurável (8h padrão), substituição atômica e preservação de histórico.
+- **Decisão e justificativa:** validação de pertencimento de motorista e veículo à garagem da viagem; idempotência na alocação repetida com mesmos recursos e no cancelamento repetido; rollback automático em qualquer falha preserva alocação anterior.
+- **Arquivos modificados:** `internal/repositories/trip_repository.go`, `internal/services/allocation_service.go`, `internal/services/allocation_service_test.go`, `internal/handlers/trip_handler.go`, `cmd/api/main.go`.
+- **Comandos e testes executados:** `go vet ./...`, `go test -v ./...`.
+- **Resultado observado:** `TestAllocationService_RestReplacementAndCancel` e `TestAllocationService_ConcurrentSameResource` aprovados (`0.714s`).
+- **Pendências / próximo passo:** avançar para Etapa 4 (Escala diária).
+
 ## Modelo para novas entradas
 ### AAAA-MM-DD HH:MM — Etapa
 - **Objetivo:**

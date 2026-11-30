@@ -131,6 +131,78 @@ func (m *MutationTx) UpdateTripFromSync(ctx context.Context, trip domain.Trip) e
 	return err
 }
 
+func (m *MutationTx) GetTripByID(ctx context.Context, id int64) (*domain.Trip, error) {
+	const q = `
+		SELECT id, external_id, garage_code, line_code, origin_code, destination_code,
+		       departure_at, arrival_at, status, source_updated_at, source_payload_hash,
+		       driver_registration, vehicle_prefix, created_at, updated_at
+		FROM trips
+		WHERE id = $1
+	`
+	var t domain.Trip
+	err := m.tx.QueryRow(ctx, q, id).Scan(
+		&t.ID, &t.ExternalID, &t.GarageCode, &t.LineCode, &t.OriginCode, &t.DestinationCode,
+		&t.DepartureAt, &t.ArrivalAt, &t.Status, &t.SourceUpdatedAt, &t.SourcePayloadHash,
+		&t.DriverRegistration, &t.VehiclePrefix, &t.CreatedAt, &t.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+func (m *MutationTx) GetDriver(ctx context.Context, registration string) (*domain.Driver, error) {
+	var d domain.Driver
+	err := m.tx.QueryRow(ctx, "SELECT registration, name, garage_code FROM drivers WHERE registration = $1", registration).
+		Scan(&d.Registration, &d.Name, &d.GarageCode)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &d, nil
+}
+
+func (m *MutationTx) GetVehicle(ctx context.Context, prefix string) (*domain.Vehicle, error) {
+	var v domain.Vehicle
+	err := m.tx.QueryRow(ctx, "SELECT prefix, garage_code FROM vehicles WHERE prefix = $1", prefix).
+		Scan(&v.Prefix, &v.GarageCode)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &v, nil
+}
+
+func (m *MutationTx) SetTripAllocation(ctx context.Context, tripID int64, driverReg, vehiclePrefix string) error {
+	_, err := m.tx.Exec(ctx, `
+		UPDATE trips
+		SET driver_registration = $2,
+		    vehicle_prefix = $3,
+		    updated_at = NOW()
+		WHERE id = $1
+	`, tripID, driverReg, vehiclePrefix)
+	return err
+}
+
+func (m *MutationTx) CancelTrip(ctx context.Context, tripID int64) error {
+	_, err := m.tx.Exec(ctx, `
+		UPDATE trips
+		SET status = 'cancelled',
+		    driver_registration = NULL,
+		    vehicle_prefix = NULL,
+		    updated_at = NOW()
+		WHERE id = $1
+	`, tripID)
+	return err
+}
+
 func (m *MutationTx) DriverBelongsToGarage(ctx context.Context, registration, garageCode string) (bool, error) {
 	var ok bool
 	err := m.tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM drivers WHERE registration = $1 AND garage_code = $2)", registration, garageCode).Scan(&ok)

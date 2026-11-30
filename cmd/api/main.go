@@ -54,10 +54,14 @@ func main() {
 
 	tripRepo := repositories.NewTripRepository(pool)
 	syncSvc := services.NewSyncService(tripRepo, cfg.MinDriverRest)
+	allocSvc := services.NewAllocationService(tripRepo, cfg.MinDriverRest)
 	syncHandler := handlers.NewSyncHandler(syncSvc)
+	tripHandler := handlers.NewTripHandler(allocSvc)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /sync/trips", syncHandler.SyncTrips)
+	mux.HandleFunc("POST /trips/{id}/allocate", tripHandler.Allocate)
+	mux.HandleFunc("POST /trips/{id}/cancel", tripHandler.Cancel)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
 			http.Error(w, `{"status":"unhealthy"}`, http.StatusServiceUnavailable)
