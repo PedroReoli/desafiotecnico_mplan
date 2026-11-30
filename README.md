@@ -102,7 +102,25 @@ TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/escala_viagens_te
 
 Essas são **decisões complementares**, não regras literais do PDF. Consulte os contratos SDD para detalhes. Registrar ao final o que não foi implementado.
 
-## Tempo gasto
-Início em `30/11/2026 13:45` e conclusão da implementação em `30/11/2026 14:21` (aproximadamente 36 minutos, dentro do prazo de 4 horas).
+## Tempo gasto e linha do tempo
+
+**Período de desenvolvimento:** 30/11/2026, das **13:45 às 14:21** (aproximadamente **36 minutos**), dentro do limite de quatro horas. Os horários intermediários são marcos aproximados, baseados no histórico de commits Git; não representam medição individual de cada atividade.
+
+| Horário (BRT) | Fase | Atividades e entregas |
+| --- | --- | --- |
+| **13:45–13:56** | Análise e organização inicial | Leitura e organização dos requisitos do desafio, estruturação do repositório, orientações para o agente e documentação inicial. Os primeiros registros ocorreram entre 13:44 e 13:55. |
+| **13:56–14:10** | Especificação orientada por documentos (SDD) | Definição de requisitos e critérios de aceite, contratos HTTP, regras de consistência e concorrência, modelo de dados, layout da exportação, decisões técnicas e plano de implementação. Marco: commit `c94dc35` às 14:10. |
+| **14:10–14:16** | Infraestrutura e persistência | Estrutura Go, Docker Compose, migrations e seeds iniciais. Marco: commit `6f5d31c` às 14:15. |
+| **14:16–14:19** | Regras de negócio e sincronização | Sincronização idempotente, validação de fusos IANA, alocação atômica, restrições de descanso, cancelamento e consulta de escala diária. Marcos: commits `15c00fd`, `7b73bbb` e `005bdf0`. |
+| **14:19–14:20** | Exportação | Implementação da saída posicional, com linhas de 80 caracteres, ordenação e totalização. Marco: commit `4021408` às 14:20. |
+| **14:20–14:21** | Testes e documentação de validação | Inclusão de testes HTTP e de integração PostgreSQL, além da atualização da documentação. Marco: commit `0095898` às 14:21. |
+
+### Validação e conferência
+
+- **Durante a implementação:** foram reportados resultados aprovados para `go vet ./...`, `go build ./cmd/api` e testes unitários (`go test -count=1 -v ./...`). Esses resultados são registros da execução informada, não evidência de testes PostgreSQL concluídos.
+- **Integração PostgreSQL:** o teste `TestPostgresIntegration_SyncConcurrentAllocationAndSchedule` permaneceu como `SKIP` por ausência de `TEST_DATABASE_URL`; a execução de `docker compose up --build` também ficou pendente no computador de desenvolvimento.
+- **Conferência posterior:** o histórico Git permite identificar os marcos de implementação, mas não fornece um horário confiável de início e fim para uma sessão adicional de auditoria ou testes em VPS. Esse período deve ser acrescentado quando houver execução e evidências efetivas, sem misturá-lo aos 36 minutos de implementação.
+
+**Situação:** implementação versionada até 14:21; validação de integração com banco real ainda pendente.
 
 **Fonte:** `desafio-tecnico-pleno-escala-de-viagens.pdf`, 5 páginas. Este README é um plano inicial, não comprovação de funcionalidades entregues.
