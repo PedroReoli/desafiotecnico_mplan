@@ -1,0 +1,43 @@
+# Configuração local e segredos
+.env
+.env.*
+!.env.example
+*.local
+
+# Binários e artefatos Go
+/bin/
+/dist/
+/build/
+*.exe
+*.test
+*.out
+coverage/
+coverage.*
+*.prof
+*.pprof
+
+# IDE e sistema operacional
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs e arquivos temporários
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+
+# Dados locais e exportações geradas
+*.sqlite
+*.db
+/backups/
+/exports/
+/data/postgres/
+/.agents/
+/.trello/
+/.reoli-central.local.json
+/.privado
