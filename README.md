@@ -2,7 +2,7 @@
 
 Desafio técnico: serviço de sincronização de viagens e alocação de motoristas e veículos.
 
-> **Estado:** documentação inicial. Implementação, comandos e testes ainda não foram validados.
+> **Estado:** implementação concluída (Etapas 1 a 6). Testes unitários, `go vet` e `go build` aprovados; execução de `docker compose up --build` e do teste de integração PostgreSQL (`TEST_DATABASE_URL`) pendente de ambiente com Docker/PostgreSQL 15+.
 
 ## Documentação e rastreabilidade
 
@@ -73,11 +73,25 @@ Terminais obrigatórios: BSB (America/Sao_Paulo), GYN (America/Sao_Paulo), FOR (
 - Exportação: 80 caracteres em cada linha, sequência, ordenação e totais do rodapé.
 
 ## Execução e testes
-**Pendente de implementação.** Após criar o `compose.yaml`, documentar e validar:
+Subir banco PostgreSQL 16 + API (migrations e seeds executam automaticamente de forma idempotente na inicialização):
 ```bash
 docker compose up --build
-go test ./...
 ```
+
+Executar validações e testes unitários:
+```bash
+go vet ./...
+go test -count=1 ./...
+```
+
+Executar o teste de integração contra PostgreSQL isolado (incluindo concorrência real com duas goroutines):
+```bash
+TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/escala_viagens_test?sslmode=disable" go test -v ./internal/repositories
+```
+
+### Limitações e pendências registradas
+- Neste host de desenvolvimento não havia Docker nem PostgreSQL instalados localmente; portanto, `TestPostgresIntegration_SyncConcurrentAllocationAndSchedule` foi ignorado via `t.Skip` quando `TEST_DATABASE_URL` não está definido, e `docker compose up --build` não foi executado aqui.
+- Lock consultivo global (`pg_advisory_xact_lock(724206, 1)`) prioriza simplicidade e consistência estrita sobre throughput paralelo máximo, conforme `docs/sdd/CONSISTENCY_CONTRACT.md`.
 
 ## Decisões para ambiguidades
 - Versão com `updated_at` igual: não sobrescrever; payload divergente sinaliza conflito.
@@ -89,6 +103,6 @@ go test ./...
 Essas são **decisões complementares**, não regras literais do PDF. Consulte os contratos SDD para detalhes. Registrar ao final o que não foi implementado.
 
 ## Tempo gasto
-A preencher ao final do exercício.
+Início em `30/11/2026 13:45` e conclusão da implementação em `30/11/2026 14:21` (aproximadamente 36 minutos, dentro do prazo de 4 horas).
 
 **Fonte:** `desafio-tecnico-pleno-escala-de-viagens.pdf`, 5 páginas. Este README é um plano inicial, não comprovação de funcionalidades entregues.

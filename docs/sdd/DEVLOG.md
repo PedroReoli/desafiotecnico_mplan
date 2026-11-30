@@ -51,6 +51,13 @@ Registro cronológico das decisões, solicitações, implementações e verifica
 - **Resultado observado:** `TestExportDailySchedule_LayoutCountsAndEmpty` e `TestExportDailySchedule_RejectsOverflowAndNonASCII` aprovados (`0.771s`).
 - **Pendências / próximo passo:** avançar para Etapa 6 (Validação, testes de integração/HTTP e entrega).
 
+### 2026-11-30 14:21 — Etapa 6: Validação e entrega
+- **Objetivo:** adicionar testes HTTP de handlers, teste de integração PostgreSQL (condicional a `TEST_DATABASE_URL`), atualizar `README.md`, `SPEC.md` e `PLAN.md` com evidências reais e limitações.
+- **Arquivos modificados:** `internal/handlers/handlers_test.go`, `internal/repositories/integration_test.go`, `README.md`, `docs/sdd/SPEC.md`, `docs/sdd/PLAN.md`, `docs/sdd/DEVLOG.md`.
+- **Comandos e testes executados:** `go vet ./...`, `go test -count=1 -v ./...`, `go build ./cmd/api`.
+- **Resultado observado:** 16 testes unitários aprovados (`config`, `domain`, `handlers`, `services`), `go vet` e `go build` sem erros; `TestPostgresIntegration_SyncConcurrentAllocationAndSchedule` ignorado (`SKIP`) por ausência de `TEST_DATABASE_URL`/PostgreSQL neste host.
+- **Pendências:** executar `docker compose up --build` e `TEST_DATABASE_URL=... go test -v ./internal/repositories` em ambiente com Docker/PostgreSQL 15+.
+
 ## Modelo para novas entradas
 ### AAAA-MM-DD HH:MM — Etapa
 - **Objetivo:**
