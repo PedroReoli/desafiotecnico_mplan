@@ -1,0 +1,87 @@
+# API de Escala de Viagens — Mplan
+
+Desafio técnico: serviço de sincronização de viagens e alocação de motoristas e veículos.
+
+> **Estado:** documentação inicial. Implementação, comandos e testes ainda não foram validados.
+
+## Documentação e rastreabilidade
+
+- [Enunciado completo e layout de exportação](docs/REQUISITOS.md)
+- [Fluxo Spec-Driven Development](docs/sdd/README.md)
+- [Especificação e critérios de aceite](docs/sdd/SPEC.md)
+- [Plano de implementação e cronograma](docs/sdd/PLAN.md)
+- [Registro de decisões técnicas](docs/sdd/DECISIONS.md)
+- [Diário de desenvolvimento e interações](docs/sdd/DEVLOG.md)
+
+**Início informado do desafio:** 30/11/2026 às 13:45 (America/Sao_Paulo). **Prazo de 4 horas:** referência de término às 17:45. O tempo efetivamente gasto será registrado ao final.
+
+### Por que Spec-Driven Development (SDD)?
+
+O **Spec-Driven Development (SDD)** orienta a implementação por especificações claras, critérios de aceite e decisões técnicas registradas antes da escrita do código. Neste projeto, a abordagem permite ao desenvolvedor **manter controle sobre todo o ciclo de desenvolvimento assistido por IA**, rastrear cada requisito até sua implementação e **conferir objetivamente o que a IA produziu**, por meio de revisões e testes. O objetivo é acelerar a entrega sem abrir mão de cautela, clareza e responsabilidade técnica.
+
+## Requisitos
+- Go 1.22 ou superior; PostgreSQL 15 ou superior.
+- Execução preferencial via Docker Compose.
+- Migrations, seeds, testes automatizados e documentação das decisões.
+
+## Funcionalidades previstas
+| Método | Rota | Objetivo |
+| --- | --- | --- |
+| POST | `/sync/trips` | Sincronizar lote de viagens sem duplicar, ignorando versões antigas e isolando erros por item |
+| POST | `/trips/{id}/allocate` | Alocar ou substituir motorista e veículo, respeitando conflitos e descanso |
+| POST | `/trips/{id}/cancel` | Cancelar viagem, liberar recursos e preservar histórico |
+| GET | `/garages/{code}/daily-schedule?date=AAAA-MM-DD` | Listar viagens pela data local da partida |
+| GET | `/garages/{code}/export?date=AAAA-MM-DD` | Exportar cabeçalho, detalhes e rodapé com 80 caracteres por linha |
+
+## Modelo de dados mínimo
+- **Garagem:** código, nome.
+- **Motorista:** matrícula numérica de até 8 dígitos, nome, garagem.
+- **Veículo:** prefixo de até 6 caracteres, garagem.
+- **Terminal:** código de 3 letras, cidade, fuso IANA.
+- **Viagem:** identificador externo, garagem, linha, origem, destino, partida, chegada prevista, situação e versão do legado.
+- **Alocação:** vínculo entre viagem, motorista e veículo (modelagem a definir).
+
+Terminais obrigatórios: BSB (America/Sao_Paulo), GYN (America/Sao_Paulo), FOR (America/Fortaleza), CBA (America/Cuiaba), PVH (America/Porto_Velho), MAO (America/Manaus).
+
+## Regras críticas
+1. Sincronização idempotente: `external_id` identifica uma viagem; `updated_at` mais antigo não sobrescreve versão recente. Erros por item não interrompem o lote.
+2. `departure` é horário local da origem; `arrival` é horário local do destino. Comparações de instantes devem usar UTC.
+3. Motorista e veículo não podem ter viagens sobrepostas; descanso configurável do motorista (padrão: 8 horas).
+4. Alocação simultânea deve preservar consistência. Substituição deve ser atômica; viagem cancelada não pode ser alocada.
+5. Cancelamento libera motorista e veículo sem excluir a viagem.
+6. Escala diária considera a data de partida no fuso da origem, inclusive viagens que cruzam a meia-noite.
+7. Exportação inclui viagens canceladas, ordena detalhes pela partida e usa `\n` com 80 caracteres exatos por linha; campos numéricos têm zeros à esquerda e alfanuméricos espaços à direita.
+
+## Decisões técnicas propostas (a validar na implementação)
+- Go com `net/http` e `pgx`; PostgreSQL com migrations SQL.
+- `INSERT ... ON CONFLICT DO UPDATE ... WHERE` para controle atômico de versões.
+- Transações e bloqueios em ordem consistente para alocação, substituição e cancelamento.
+- Horários armazenados como instantes UTC, preservando referência aos terminais para exibição local.
+- Validar limites de largura dos campos exportados; não truncar silenciosamente.
+
+## Casos de teste prioritários
+- Reenvio do mesmo lote e chegada de atualização mais antiga.
+- Lote misto com itens válidos e inválidos.
+- Partida/chegada em fusos diferentes e escala que cruza meia-noite.
+- Alocação concorrente do mesmo motorista ou veículo.
+- Descanso menor que 8h; substituição de alocação; cancelamento.
+- Exportação: 80 caracteres em cada linha, sequência, ordenação e totais do rodapé.
+
+## Execução e testes
+**Pendente de implementação.** Após criar o `compose.yaml`, documentar e validar:
+```bash
+docker compose up --build
+go test ./...
+```
+
+## Pendências e decisões de negócio
+- Definir comportamento de versões com `updated_at` igual.
+- Definir efeito de atualizações de horários em viagens já alocadas.
+- Definir política de reativação de viagens canceladas.
+- Definir tratamento de horário local inexistente ou ambíguo.
+- Registrar o que não foi implementado e como seria feito.
+
+## Tempo gasto
+A preencher ao final do exercício.
+
+**Fonte:** `desafio-tecnico-pleno-escala-de-viagens.pdf`, 5 páginas. Este README é um plano inicial, não comprovação de funcionalidades entregues.
