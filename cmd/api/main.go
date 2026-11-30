@@ -65,6 +65,7 @@ func main() {
 	mux.HandleFunc("POST /trips/{id}/allocate", tripHandler.Allocate)
 	mux.HandleFunc("POST /trips/{id}/cancel", tripHandler.Cancel)
 	mux.HandleFunc("GET /garages/{code}/daily-schedule", garageHandler.DailySchedule)
+	mux.HandleFunc("GET /garages/{code}/export", garageHandler.Export)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
 			http.Error(w, `{"status":"unhealthy"}`, http.StatusServiceUnavailable)

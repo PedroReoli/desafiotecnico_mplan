@@ -10,7 +10,7 @@
 | 2 | Sincronização e fusos | `TestParseLocalDateTimeStrict_*`, `TestSyncTrips_*` e `go vet` aprovados | Concluída |
 | 3 | Alocação e cancelamento | `TestAllocationService_*` e `go vet` aprovados (teste concorrente em Postgres ao vivo pendente de DB) | Concluída (parcial: sem DB local) |
 | 4 | Escala diária | `TestGetDailySchedule_TimezonesAndValidation` e `go vet` aprovados | Concluída |
-| 5 | Exportação fixa | 80 caracteres por linha, layout e contagens | Pendente |
+| 5 | Exportação fixa | `TestExportDailySchedule_*` e `go vet` aprovados | Concluída |
 | 6 | Testes, documentação e entrega | Comandos reproduzíveis e limitações documentadas | Pendente |
 
 **Instruções e critérios de aceite por etapa:** [IMPLEMENTATION_STAGES.md](IMPLEMENTATION_STAGES.md).

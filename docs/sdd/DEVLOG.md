@@ -43,6 +43,14 @@ Registro cronológico das decisões, solicitações, implementações e verifica
 - **Resultado observado:** `TestGetDailySchedule_TimezonesAndValidation` aprovado (`0.606s`).
 - **Pendências / próximo passo:** avançar para Etapa 5 (Exportação fixa).
 
+### 2026-11-30 14:20 — Etapa 5: Exportação fixa
+- **Objetivo:** implementar `GET /garages/{code}/export?date=AAAA-MM-DD` com cabeçalho tipo 1, detalhes tipo 2 ordenados por partida, rodapé tipo 9, 80 bytes ASCII por linha terminados em LF.
+- **Decisão e justificativa:** geração integral em `bytes.Buffer` antes de escrever a resposta HTTP; validação estrita de largura e caracteres ASCII sem truncamento silencioso; reutilização da mesma consulta `REPEATABLE READ READ ONLY` da escala diária.
+- **Arquivos modificados:** `internal/services/export_service.go`, `internal/services/export_service_test.go`, `internal/handlers/garage_handler.go`, `cmd/api/main.go`.
+- **Comandos e testes executados:** `go vet ./...`, `go test -v ./...`.
+- **Resultado observado:** `TestExportDailySchedule_LayoutCountsAndEmpty` e `TestExportDailySchedule_RejectsOverflowAndNonASCII` aprovados (`0.771s`).
+- **Pendências / próximo passo:** avançar para Etapa 6 (Validação, testes de integração/HTTP e entrega).
+
 ## Modelo para novas entradas
 ### AAAA-MM-DD HH:MM — Etapa
 - **Objetivo:**

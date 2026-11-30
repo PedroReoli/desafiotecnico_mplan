@@ -29,3 +29,20 @@ func (h *GarageHandler) DailySchedule(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, resp)
 }
+
+// Export trata GET /garages/{code}/export?date=AAAA-MM-DD.
+func (h *GarageHandler) Export(w http.ResponseWriter, r *http.Request) {
+	garageCode := r.PathValue("code")
+	dateStr := r.URL.Query().Get("date")
+
+	payload, filename, err := h.service.ExportDailySchedule(r.Context(), garageCode, dateStr)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/plain; charset=us-ascii")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+filename+`"`)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(payload)
+}
