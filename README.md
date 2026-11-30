@@ -2,7 +2,7 @@
 
 Desafio técnico: serviço de sincronização de viagens e alocação de motoristas e veículos.
 
-> **Estado:** implementação concluída (Etapas 1 a 6). Testes unitários, `go vet` e `go build` aprovados; execução de `docker compose up --build` e do teste de integração PostgreSQL (`TEST_DATABASE_URL`) pendente de ambiente com Docker/PostgreSQL 15+.
+> **Estado:** implementação das seis etapas concluída. Validação externa reportada em 30/11/2026: compilação, `go vet`, suíte Go com PostgreSQL 16 real, build da imagem Docker e testes HTTP ponta a ponta aprovados. A conformidade integral com todos os cenários de borda ainda depende de revisão complementar; consulte a matriz de evidências abaixo.
 
 ## Documentação e rastreabilidade
 
@@ -89,9 +89,29 @@ Executar o teste de integração contra PostgreSQL isolado (incluindo concorrên
 TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/escala_viagens_test?sslmode=disable" go test -v ./internal/repositories
 ```
 
-### Limitações e pendências registradas
-- Neste host de desenvolvimento não havia Docker nem PostgreSQL instalados localmente; portanto, `TestPostgresIntegration_SyncConcurrentAllocationAndSchedule` foi ignorado via `t.Skip` quando `TEST_DATABASE_URL` não está definido, e `docker compose up --build` não foi executado aqui.
+### Evidências de validação na VPS (30/11/2026)
+
+Os resultados abaixo foram **informados pelo executor remoto**, a partir de ambiente temporário com `golang:1.26-alpine` e `postgres:16-alpine`, usando `TEST_DATABASE_URL` para banco isolado. Não são medições reproduzidas no computador Windows.
+
+| Verificação | Resultado informado | Evidência resumida |
+| --- | --- | --- |
+| `go build ./...` | PASS | `BUILD_EXIT=0` |
+| `go vet ./...` | PASS | `VET_EXIT=0` |
+| `go test -v -count=1 ./...` | PASS | `TEST_EXIT=0`; 17 testes reportados (16 unitários + 1 integração), nenhum `SKIP` |
+| Integração PostgreSQL | PASS | `TestPostgresIntegration_SyncConcurrentAllocationAndSchedule` em 0,21 s; duas goroutines: um sucesso e um conflito |
+| Build da imagem Docker | PASS | Build multi-stage concluído |
+| Inicialização da API | PASS | `/healthz` HTTP 200; migrations e seeds aplicados |
+| Sincronização e idempotência E2E | PASS | Primeiro lote: 2 criadas; reenvio: 2 inalteradas |
+| Alocação e descanso E2E | PASS | Alocação HTTP 200; descanso inferior a 8 h HTTP 409 |
+| Escala diária e fusos | PASS | Consulta por data local retornou HTTP 200 |
+| Exportação | PASS | Três registros ASCII, 80 bytes por linha |
+| Cancelamento e liberação | PASS | Cancelamento HTTP 200; recurso liberado e realocado |
+
+**Escopo e limites:** os testes E2E cobrem os exemplos executados, não todos os casos de borda possíveis. O relatório remoto afirma que contêineres, rede, imagem e pasta temporários foram removidos; a limpeza da VPS deve ser confirmada independentemente. O `docker compose up --build` padrão não foi executado no host Windows; na VPS foi testado o build da imagem oficial e o startup da API em contêiner isolado. O Compose padrão publica as portas 5432 e 8080: use-o apenas em ambiente local ou confiável, sem expô-las na internet.
+
+### Limitações e decisões registradas
 - Lock consultivo global (`pg_advisory_xact_lock(724206, 1)`) prioriza simplicidade e consistência estrita sobre throughput paralelo máximo, conforme `docs/sdd/CONSISTENCY_CONTRACT.md`.
+- Ainda é recomendável ampliar os testes automatizados de casos de borda (lotes parcialmente inválidos, versões antigas, substituição atômica, canceladas na exportação e rodapé com múltiplas situações).
 
 ## Decisões para ambiguidades
 - Versão com `updated_at` igual: não sobrescrever; payload divergente sinaliza conflito.
@@ -118,9 +138,9 @@ Essas são **decisões complementares**, não regras literais do PDF. Consulte o
 ### Validação e conferência
 
 - **Durante a implementação:** foram reportados resultados aprovados para `go vet ./...`, `go build ./cmd/api` e testes unitários (`go test -count=1 -v ./...`). Esses resultados são registros da execução informada, não evidência de testes PostgreSQL concluídos.
-- **Integração PostgreSQL:** o teste `TestPostgresIntegration_SyncConcurrentAllocationAndSchedule` permaneceu como `SKIP` por ausência de `TEST_DATABASE_URL`; a execução de `docker compose up --build` também ficou pendente no computador de desenvolvimento.
+- **Integração PostgreSQL:** inicialmente `SKIP` no Windows por ausência de `TEST_DATABASE_URL`; posteriormente reportada como **PASS** na VPS com PostgreSQL 16 isolado, sem testes ignorados.
 - **Conferência posterior:** o histórico Git permite identificar os marcos de implementação, mas não fornece um horário confiável de início e fim para uma sessão adicional de auditoria ou testes em VPS. Esse período deve ser acrescentado quando houver execução e evidências efetivas, sem misturá-lo aos 36 minutos de implementação.
 
-**Situação:** implementação versionada até 14:21; validação de integração com banco real ainda pendente.
+**Situação:** implementação versionada até 14:21; validação externa posterior reportou sucesso nos testes com PostgreSQL real. O horário exato dessa validação não integra os 36 minutos de implementação.
 
-**Fonte:** `desafio-tecnico-pleno-escala-de-viagens.pdf`, 5 páginas. Este README é um plano inicial, não comprovação de funcionalidades entregues.
+**Fonte dos requisitos:** `desafio-tecnico-pleno-escala-de-viagens.pdf`, 5 páginas. **Fonte das evidências de execução:** relatório de validação externa da VPS de 30/11/2026.
