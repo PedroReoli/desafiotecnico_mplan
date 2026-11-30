@@ -10,6 +10,15 @@ Registro cronológico das decisões, solicitações, implementações e verifica
 - Criada estrutura SDD com especificação, plano, decisões e diário.
 - Etapas de implementação e testes: ainda não verificadas.
 
+### 2026-11-30 14:15 — Etapa 1: Infraestrutura e persistência
+- **Objetivo:** criar estrutura Go (`cmd/api`, `internal/config`, `internal/database`, `internal/domain`), Docker Compose, Dockerfile, `.env.example`, migrations reversíveis e seed idempotente.
+- **Contexto / solicitação:** execução orientada por SDD com micro commits por etapa.
+- **Decisão e justificativa:** PostgreSQL 16-alpine no `compose.yaml`, `pgxpool` com `lock_timeout` e `statement_timeout`, lock consultivo global (`pg_advisory_xact_lock(724206, 1)`) conforme `CONSISTENCY_CONTRACT.md`, e `tzdata` incluído no `Dockerfile` para suportar fusos IANA.
+- **Arquivos modificados:** `go.mod`, `go.sum`, `.env.example`, `compose.yaml`, `Dockerfile`, `migrations/0001_init.up.sql`, `migrations/0001_init.down.sql`, `seeds/0001_seed.sql`, `internal/config/config.go`, `internal/config/config_test.go`, `internal/database/postgres.go`, `internal/domain/models.go`, `internal/domain/errors.go`, `cmd/api/main.go`.
+- **Comandos e testes executados:** `go mod tidy`, `go vet ./...`, `go test -v ./...`, `go build ./cmd/api`.
+- **Resultado observado:** `TestLoadConfigDefaultsAndValidation` aprovado (`0.580s`); `go vet` e `go build` sem erros. Docker/PostgreSQL não disponíveis neste host Windows para subir o container nesta etapa.
+- **Pendências / próximo passo:** validar `docker compose up --build` em ambiente com Docker e avançar para a Etapa 2 (Sincronização e datas).
+
 ## Modelo para novas entradas
 ### AAAA-MM-DD HH:MM — Etapa
 - **Objetivo:**

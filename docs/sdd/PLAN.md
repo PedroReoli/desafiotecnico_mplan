@@ -2,11 +2,11 @@
 
 **Início informado:** 30/11/2026, 13:45 (America/Sao_Paulo).  
 **Prazo previsto:** 4 horas; término de referência 17:45.  
-**Status:** planejamento; execução ainda não verificada.
+**Status:** em execução incremental.
 
 | Etapa | Objetivo | Validação | Estado |
 |---|---|---|---|
-| 1 | Estrutura Go, Compose, migrations e seed | Banco inicia e tabelas/terminais existem | Pendente |
+| 1 | Estrutura Go, Compose, migrations e seed | `go vet`, `go test`, `go build` aprovados (PostgreSQL ao vivo pendente por ausência de Docker/Postgres local) | Concluída (parcial: sem DB local) |
 | 2 | Sincronização e fusos | Idempotência, versões e lote parcial | Pendente |
 | 3 | Alocação e cancelamento | Concorrência, descanso e histórico | Pendente |
 | 4 | Escala diária | Data local da origem e horários dos terminais | Pendente |
