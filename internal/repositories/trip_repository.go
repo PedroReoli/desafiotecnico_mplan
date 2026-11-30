@@ -254,3 +254,65 @@ func (m *MutationTx) queryTripIntervals(ctx context.Context, query, resourceKey 
 	}
 	return trips, rows.Err()
 }
+
+// ListDailyScheduleTrips retorna as viagens da garagem cuja data local da partida no terminal de origem
+// corresponde a dateStr (AAAA-MM-DD), executando em snapshot REPEATABLE READ READ ONLY.
+func (r *TripRepository) ListDailyScheduleTrips(ctx context.Context, garageCode, dateStr string) ([]domain.ScheduleTrip, error) {
+	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("begin read tx: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	var exists bool
+	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM garages WHERE code = $1)", garageCode).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, domain.NewAppError(domain.ErrNotFound, "garage_not_found", fmt.Sprintf("garagem %s não encontrada", garageCode), nil)
+	}
+
+	const q = `
+		SELECT t.id, t.external_id, t.garage_code, t.line_code, t.origin_code, t.destination_code,
+		       t.departure_at, t.arrival_at, t.status, t.source_updated_at, t.source_payload_hash,
+		       t.driver_registration, t.vehicle_prefix, t.created_at, t.updated_at,
+		       orig.timezone, dest.timezone
+		FROM trips t
+		JOIN terminals orig ON orig.code = t.origin_code
+		JOIN terminals dest ON dest.code = t.destination_code
+		WHERE t.garage_code = $1
+		  AND (t.departure_at AT TIME ZONE orig.timezone)::date = $2::date
+		ORDER BY t.departure_at ASC, t.external_id ASC
+	`
+	rows, err := tx.Query(ctx, q, garageCode, dateStr)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []domain.ScheduleTrip
+	for rows.Next() {
+		var st domain.ScheduleTrip
+		if err := rows.Scan(
+			&st.ID, &st.ExternalID, &st.GarageCode, &st.LineCode, &st.OriginCode, &st.DestinationCode,
+			&st.DepartureAt, &st.ArrivalAt, &st.Status, &st.SourceUpdatedAt, &st.SourcePayloadHash,
+			&st.DriverRegistration, &st.VehiclePrefix, &st.CreatedAt, &st.UpdatedAt,
+			&st.OriginTimezone, &st.DestinationTimezone,
+		); err != nil {
+			return nil, err
+		}
+		result = append(result, st)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit read tx: %w", err)
+	}
+	return result, nil
+}

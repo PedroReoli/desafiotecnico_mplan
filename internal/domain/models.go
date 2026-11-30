@@ -54,3 +54,10 @@ type Trip struct {
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
+
+// ScheduleTrip agrega uma viagem aos fusos IANA de origem e destino para escala e exportação.
+type ScheduleTrip struct {
+	Trip
+	OriginTimezone      string
+	DestinationTimezone string
+}

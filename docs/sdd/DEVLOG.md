@@ -35,6 +35,14 @@ Registro cronológico das decisões, solicitações, implementações e verifica
 - **Resultado observado:** `TestAllocationService_RestReplacementAndCancel` e `TestAllocationService_ConcurrentSameResource` aprovados (`0.714s`).
 - **Pendências / próximo passo:** avançar para Etapa 4 (Escala diária).
 
+### 2026-11-30 14:19 — Etapa 4: Escala diária
+- **Objetivo:** implementar `GET /garages/{code}/daily-schedule?date=AAAA-MM-DD` filtrando pela data civil local da partida no fuso IANA da origem e exibindo horários locais nos fusos corretos.
+- **Decisão e justificativa:** leitura em transação `REPEATABLE READ READ ONLY` compartilhada com a futura exportação, ordenação determinística por `departure_at ASC, external_id ASC`.
+- **Arquivos modificados:** `internal/domain/models.go`, `internal/repositories/trip_repository.go`, `internal/services/schedule_service.go`, `internal/services/schedule_service_test.go`, `internal/handlers/garage_handler.go`, `cmd/api/main.go`.
+- **Comandos e testes executados:** `go vet ./...`, `go test -v ./...`.
+- **Resultado observado:** `TestGetDailySchedule_TimezonesAndValidation` aprovado (`0.606s`).
+- **Pendências / próximo passo:** avançar para Etapa 5 (Exportação fixa).
+
 ## Modelo para novas entradas
 ### AAAA-MM-DD HH:MM — Etapa
 - **Objetivo:**
