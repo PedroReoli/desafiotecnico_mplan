@@ -73,6 +73,31 @@ Terminais obrigatórios: BSB (America/Sao_Paulo), GYN (America/Sao_Paulo), FOR (
 - Exportação: 80 caracteres em cada linha, sequência, ordenação e totais do rodapé.
 
 ## Execução e testes
+
+### Validação completa com um único comando
+
+**Pré-requisito: Docker com Docker Compose.** Não é necessário instalar Go, Node.js ou PostgreSQL no computador do avaliador.
+
+```bash
+docker compose -f compose.test.yaml up --abort-on-container-exit --exit-code-from tests
+```
+
+Esse comando inicia PostgreSQL 16 em ambiente de teste isolado, espera o banco ficar pronto e executa `go mod download`, `go build ./...`, `go vet ./...` e `go test -count=1 -v ./...` (incluindo integração real). O código de saída reflete o resultado do serviço de testes. O banco usa armazenamento temporário em memória; o arquivo de testes não publica portas no host. A primeira execução requer internet para baixar imagens e dependências.
+
+**Limpeza dos recursos de teste (após executar):**
+
+```bash
+docker compose -f compose.test.yaml down --remove-orphans
+```
+
+O comando de testes foi preparado para facilitar a avaliação, mas ainda não há registro de sua execução ponta a ponta nesta versão. A validação anterior na VPS usou um procedimento isolado equivalente, não esse arquivo Compose.
+
+### Experimento de implantação em VPS própria
+
+Para verificar também a **facilidade de implantação e reprodução do repositório fora do computador de desenvolvimento**, o projeto foi clonado e validado em uma VPS própria, em ambiente Docker temporário e isolado. A execução utilizou PostgreSQL 16 real e a imagem Go oficial, verificando compilação, análise estática, testes unitários e de integração, inicialização da API, migrations, seeds e endpoints HTTP. Conforme relatório do executor, não houve alterações nos serviços de produção, e os recursos temporários foram removidos. A limpeza final deve ser confirmada por inspeção independente. O experimento demonstrou viabilidade de execução em ambiente externo, mas não substitui o teste do comando único acima.
+
+### Inicialização da aplicação
+
 Subir banco PostgreSQL 16 + API (migrations e seeds executam automaticamente de forma idempotente na inicialização):
 ```bash
 docker compose up --build

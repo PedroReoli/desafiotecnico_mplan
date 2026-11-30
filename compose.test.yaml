@@ -1,0 +1,41 @@
+services:
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: escala_viagens_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d escala_viagens_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - test-net
+
+  tests:
+    image: golang:1.26-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    environment:
+      TEST_DATABASE_URL: postgres://postgres:postgres@test-db:5432/escala_viagens_test?sslmode=disable
+      GOTOOLCHAIN: auto
+    depends_on:
+      test-db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        go mod download
+        go build ./...
+        go vet ./...
+        go test -count=1 -v ./...
+    networks:
+      - test-net
+
+networks:
+  test-net:
