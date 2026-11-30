@@ -12,6 +12,11 @@ Desafio técnico: serviço de sincronização de viagens e alocação de motoris
 - [Plano de implementação e cronograma](docs/sdd/PLAN.md)
 - [Registro de decisões técnicas](docs/sdd/DECISIONS.md)
 - [Diário de desenvolvimento e interações](docs/sdd/DEVLOG.md)
+- [Etapas de implementação e critérios de aceite](docs/sdd/IMPLEMENTATION_STAGES.md)
+- [Modelo relacional e integridade](docs/sdd/DATA_MODEL.md)
+- [Contratos HTTP, concorrência e fusos](docs/sdd/API_CONTRACTS.md)
+- [Concorrência, máquina de estados e testes de borda](docs/sdd/CONSISTENCY_CONTRACT.md)
+- [Layout completo da exportação](docs/sdd/EXPORT_CONTRACT.md)
 
 **Início informado do desafio:** 30/11/2026 às 13:45 (America/Sao_Paulo). **Prazo de 4 horas:** referência de término às 17:45. O tempo efetivamente gasto será registrado ao final.
 
@@ -74,12 +79,14 @@ docker compose up --build
 go test ./...
 ```
 
-## Pendências e decisões de negócio
-- Definir comportamento de versões com `updated_at` igual.
-- Definir efeito de atualizações de horários em viagens já alocadas.
-- Definir política de reativação de viagens canceladas.
-- Definir tratamento de horário local inexistente ou ambíguo.
-- Registrar o que não foi implementado e como seria feito.
+## Decisões para ambiguidades
+- Versão com `updated_at` igual: não sobrescrever; payload divergente sinaliza conflito.
+- Mudança de horário de viagem alocada: revalidar recursos atomicamente ou rejeitar o item.
+- Reativação por versão posterior do legado: permitida apenas quando `updated_at` for estritamente maior; não restaurar alocação automaticamente.
+- Horário local inexistente/ambíguo: rejeitar com motivo específico.
+- Campos maiores que os limites da exportação: rejeitar na entrada, nunca truncar.
+
+Essas são **decisões complementares**, não regras literais do PDF. Consulte os contratos SDD para detalhes. Registrar ao final o que não foi implementado.
 
 ## Tempo gasto
 A preencher ao final do exercício.

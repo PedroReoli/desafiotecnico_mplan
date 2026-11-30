@@ -6,6 +6,11 @@ A especificação é a fonte de verdade para implementação e validação. Regi
 - [Requisitos originais](../REQUISITOS.md)
 - [Especificação funcional](SPEC.md)
 - [Plano de implementação](PLAN.md)
+- [Modelo de dados e integridade](DATA_MODEL.md)
+- [Contratos HTTP e regras de negócio](API_CONTRACTS.md)
+- [Contrato de consistência e casos de borda](CONSISTENCY_CONTRACT.md)
+- [Contrato posicional da exportação](EXPORT_CONTRACT.md)
+- [Etapas detalhadas para execução incremental](IMPLEMENTATION_STAGES.md)
 - [Registro de decisões](DECISIONS.md)
 - [Diário de desenvolvimento e interações](DEVLOG.md)
 

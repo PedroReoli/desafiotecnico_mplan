@@ -1,6 +1,6 @@
 # Especificação funcional — versão inicial
 
-Fonte: [requisitos do desafio](../REQUISITOS.md).
+Fonte: [requisitos do desafio](../REQUISITOS.md). Especificações detalhadas: [modelo de dados](DATA_MODEL.md), [contratos HTTP](API_CONTRACTS.md), [exportação](EXPORT_CONTRACT.md), [etapas](IMPLEMENTATION_STAGES.md). **[PDF]** é exigência do enunciado; **[DEC]** é decisão de projeto. Todos os estados abaixo referem-se à implementação, ainda pendente.
 
 | ID | Requisito | Critério de aceite | Estado |
 |---|---|---|---|

@@ -42,11 +42,42 @@ As decisões abaixo são propostas iniciais, sujeitas a revisão durante impleme
 **Critérios de verificação:** queries parametrizadas, transações com commit/rollback corretos, testes de concorrência em PostgreSQL isolado e revisão dos planos de bloqueio.  
 **Observação:** a estratégia específica de bloqueios e migrations será decidida nas próximas etapas do SDD.  
 
-## Questões em aberto
-- Versões de mesmo timestamp.
-- Alteração de horário em viagem alocada.
-- Reativação após cancelamento.
-- Horários locais inexistentes/ambíguos.
-- Política de rejeição de campos excedentes na exportação.
+## Ambiguidades resolvidas para a especificação
+- Mesmo `updated_at`: não sobrescrever; divergência gera conflito de versão.
+- Alteração de horário com alocação: revalidar atomicamente, ou rejeitar atualização.
+- Reativação após cancelamento: somente versão posterior do legado pode mudar para `scheduled`, sem restaurar alocação anterior.
+- Horários locais ambíguos ou inexistentes: rejeitar com erro por item.
+- Valores não representáveis no arquivo de 80 colunas: rejeitar sem truncar.
 
-Para cada decisão confirmada, registrar data, motivação, alternativas e testes correspondentes.
+**Detalhamento normativo:** [modelo](DATA_MODEL.md), [contratos HTTP](API_CONTRACTS.md), [exportação](EXPORT_CONTRACT.md). Essas regras complementam o PDF e dependem de validação na implementação.
+
+## ADR-007 — Modelo relacional e integridade
+**Status:** Diretriz adotada para o planejamento em 30/11/2026; implementação pendente.
+**Decisão:** PostgreSQL 15+, migrations SQL explícitas, chaves e FKs para garagens, motoristas, veículos, terminais e viagens; external_id UNIQUE; matrículas e prefixos como texto para preservar zeros à esquerda; CHECKs de status, tamanho e intervalo temporal; alocação atual ligada à viagem, com motorista e veículo opcionais em conjunto.
+**Justificativa:** impedir inconsistências e manter rastreabilidade. Sem endpoints de cadastro, usar seed idempotente.
+
+## ADR-008 — Concorrência e substituição
+**Revisão posterior:** para o prazo do desafio, adotada serialização de todas as mutações via `pg_advisory_xact_lock(724206,1)` obtido no início de cada transação; consultar [CONSISTENCY_CONTRACT.md](CONSISTENCY_CONTRACT.md). A proposta inicial de locks por recurso permanece apenas como alternativa considerada, não como implementação a seguir.
+**Status:** Diretriz adotada para o planejamento; validação pendente.
+**Decisão vigente:** serializar todas as mutações de viagem com lock consultivo transacional global obtido antes de ler estado mutável; validar conflitos na transação, gravar atomicamente e fazer rollback em erro. Intervalos semiabertos e descanso de 8h padrão em ambos os sentidos. **Alternativa não adotada nesta entrega:** bloqueios ordenados por recurso, por complexidade adicional e maior risco de erro sob prazo.
+**Alternativa rejeitada:** SELECT de disponibilidade sem bloqueio. **Teste obrigatório:** duas conexões PostgreSQL concorrentes tentando o mesmo motorista ou veículo.
+
+## ADR-009 — Sincronização e atualização de viagens
+**Status:** Diretriz adotada para o planejamento; validação pendente.
+**Decisão:** UNIQUE external_id; UPSERT condicionado a updated_at estritamente maior; timestamp igual mantém a versão existente (inclusive se payload divergir, com registro de conflito de versão); cada item do lote em transação isolada; retorno por item com resultado/erro. Cancelamento por sync remove a alocação na mesma transação. Mudança de horário em viagem alocada exige revalidar recursos sob bloqueio; se inválida, rejeitar a atualização do item sem alterar o estado.
+**Justificativa:** idempotência, monotonicidade de versões e consistência.
+
+## ADR-010 — Datas, horário local e escala
+**Status:** Diretriz adotada para o planejamento; validação pendente.
+**Decisão:** interpretar departure no fuso IANA da origem e arrival no do destino, armazenar instantes UTC; updated_at exige timestamp com offset explícito; rejeitar horários locais inexistentes ou ambíguos, evitando conversões silenciosas; chegada deve ser posterior à partida. Escala diária filtra pela data civil da partida no fuso da origem, não pela data UTC.
+**Teste obrigatório:** CBA/GYN, cruzamento da meia-noite e casos de horário ambíguo/inexistente.
+
+## ADR-011 — Exportação determinística
+**Status:** Diretriz adotada para o planejamento; validação pendente.
+**Decisão:** gerar cabeçalho/detalhes/rodapé com offsets e tamanhos exatos da página 4 do PDF; somente caracteres ASCII para assegurar 80 bytes = 80 caracteres; recusar valores maiores que o campo; ordenar por instante de partida e external_id como desempate; incluir canceladas. Contagens do rodapé derivam dos detalhes efetivamente exportados.
+**Teste obrigatório:** largura 80 por linha, LF, preenchimentos, limites, estados e arquivo sem viagens.
+
+## ADR-012 — Qualidade, escopo e entrega
+**Status:** Diretriz adotada para o planejamento; validação pendente.
+**Decisão:** etapas pequenas com critérios de aceite e testes antes de avançar; pgx e SQL parametrizado, handlers sem SQL, services com regras, repositories com persistência; banco de teste isolado, Compose e README reproduzíveis; Conventional Commits em português. Nenhum push ou deploy automático. Registrar evidências reais e pendências.
+**Plano:** [etapas de implementação](IMPLEMENTATION_STAGES.md).

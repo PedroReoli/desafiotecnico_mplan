@@ -9,7 +9,10 @@
 | 1 | Estrutura Go, Compose, migrations e seed | Banco inicia e tabelas/terminais existem | Pendente |
 | 2 | Sincronização e fusos | Idempotência, versões e lote parcial | Pendente |
 | 3 | Alocação e cancelamento | Concorrência, descanso e histórico | Pendente |
-| 4 | Escala e exportação | Data local e 80 caracteres por linha | Pendente |
-| 5 | Testes, documentação e entrega | Comandos reproduzíveis e limitações documentadas | Pendente |
+| 4 | Escala diária | Data local da origem e horários dos terminais | Pendente |
+| 5 | Exportação fixa | 80 caracteres por linha, layout e contagens | Pendente |
+| 6 | Testes, documentação e entrega | Comandos reproduzíveis e limitações documentadas | Pendente |
+
+**Instruções e critérios de aceite por etapa:** [IMPLEMENTATION_STAGES.md](IMPLEMENTATION_STAGES.md).
 
 **Prioridade:** integridade das regras de negócio, concorrência e fusos antes de melhorias secundárias. Registrar tempos reais e desvios no diário.
