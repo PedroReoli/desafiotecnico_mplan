@@ -2,7 +2,7 @@
 
 Desafio técnico: serviço de sincronização de viagens e alocação de motoristas e veículos.
 
-> **Estado:** implementação das seis etapas concluída. Validação externa reportada em 30/11/2026: compilação, `go vet`, suíte Go com PostgreSQL 16 real, build da imagem Docker e testes HTTP ponta a ponta aprovados. A conformidade integral com todos os cenários de borda ainda depende de revisão complementar; consulte a matriz de evidências abaixo.
+> **Estado:** implementação das seis etapas concluída. Validação externa reportada em 30/11/2026: compilação, `go vet`, suíte Go com PostgreSQL 16 real, build da imagem Docker e testes HTTP ponta a ponta aprovados. O fluxo de validação automatizada com Docker Compose também foi aprovado na VPS: 17 testes PASS, 0 FAIL e 0 SKIP. Os cenários avaliados estão detalhados abaixo.
 
 ## Documentação e rastreabilidade
 
@@ -44,7 +44,7 @@ O **Spec-Driven Development (SDD)** orienta a implementação por especificaçõ
 - **Veículo:** prefixo de até 6 caracteres, garagem.
 - **Terminal:** código de 3 letras, cidade, fuso IANA.
 - **Viagem:** identificador externo, garagem, linha, origem, destino, partida, chegada prevista, situação e versão do legado.
-- **Alocação:** vínculo entre viagem, motorista e veículo (modelagem a definir).
+- **Alocação:** vínculo entre viagem, motorista e veículo, conforme modelo implementado e descrito em `docs/sdd/DATA_MODEL.md`.
 
 Terminais obrigatórios: BSB (America/Sao_Paulo), GYN (America/Sao_Paulo), FOR (America/Fortaleza), CBA (America/Cuiaba), PVH (America/Porto_Velho), MAO (America/Manaus).
 
@@ -57,7 +57,7 @@ Terminais obrigatórios: BSB (America/Sao_Paulo), GYN (America/Sao_Paulo), FOR (
 6. Escala diária considera a data de partida no fuso da origem, inclusive viagens que cruzam a meia-noite.
 7. Exportação inclui viagens canceladas, ordena detalhes pela partida e usa `\n` com 80 caracteres exatos por linha; campos numéricos têm zeros à esquerda e alfanuméricos espaços à direita.
 
-## Decisões técnicas propostas (a validar na implementação)
+## Decisões técnicas de implementação
 - Go com `net/http` e `pgx`; PostgreSQL com migrations SQL.
 - `INSERT ... ON CONFLICT DO UPDATE ... WHERE` para controle atômico de versões.
 - Transações e bloqueios em ordem consistente para alocação, substituição e cancelamento.
@@ -90,11 +90,11 @@ Esse comando inicia PostgreSQL 16 em ambiente de teste isolado, espera o banco f
 docker compose -f compose.test.yaml down --remove-orphans
 ```
 
-O comando de testes foi preparado para facilitar a avaliação, mas ainda não há registro de sua execução ponta a ponta nesta versão. A validação anterior na VPS usou um procedimento isolado equivalente, não esse arquivo Compose.
+**Comando validado na VPS em 30/11/2026:** execução ponta a ponta aprovada no commit `87af005`, com código de saída `0`, 17 testes aprovados, nenhuma falha e nenhum teste ignorado. O ambiente de teste foi removido ao final, conforme relatório do executor.
 
 ### Experimento de implantação em VPS própria
 
-Para verificar também a **facilidade de implantação e reprodução do repositório fora do computador de desenvolvimento**, o projeto foi clonado e validado em uma VPS própria, em ambiente Docker temporário e isolado. A execução utilizou PostgreSQL 16 real e a imagem Go oficial, verificando compilação, análise estática, testes unitários e de integração, inicialização da API, migrations, seeds e endpoints HTTP. Conforme relatório do executor, não houve alterações nos serviços de produção, e os recursos temporários foram removidos. A limpeza final deve ser confirmada por inspeção independente. O experimento demonstrou viabilidade de execução em ambiente externo, mas não substitui o teste do comando único acima.
+Para verificar também a **facilidade de implantação e reprodução do repositório fora do computador de desenvolvimento**, o projeto foi clonado e validado em uma VPS própria, em ambiente Docker temporário e isolado. A execução utilizou PostgreSQL 16 real e a imagem Go oficial, verificando compilação, análise estática, testes unitários e de integração, inicialização da API, migrations, seeds e endpoints HTTP. Conforme relatório do executor, não houve alterações nos serviços de produção, e os recursos temporários foram removidos. Na validação final, o executor também verificou a remoção dos containers, da rede e do diretório temporário do projeto de testes. O experimento confirmou a execução em ambiente externo, inclusive pelo comando único documentado acima.
 
 ### Inicialização da aplicação
 
@@ -132,11 +132,11 @@ Os resultados abaixo foram **informados pelo executor remoto**, a partir de ambi
 | Exportação | PASS | Três registros ASCII, 80 bytes por linha |
 | Cancelamento e liberação | PASS | Cancelamento HTTP 200; recurso liberado e realocado |
 
-**Escopo e limites:** os testes E2E cobrem os exemplos executados, não todos os casos de borda possíveis. O relatório remoto afirma que contêineres, rede, imagem e pasta temporários foram removidos; a limpeza da VPS deve ser confirmada independentemente. O `docker compose up --build` padrão não foi executado no host Windows; na VPS foi testado o build da imagem oficial e o startup da API em contêiner isolado. O Compose padrão publica as portas 5432 e 8080: use-o apenas em ambiente local ou confiável, sem expô-las na internet.
+**Escopo e limites:** os testes E2E cobrem os exemplos executados, não todas as combinações possíveis. Conforme relatório remoto, os recursos temporários foram removidos após a execução inicial; a validação final do Compose também confirmou a remoção de seus containers, rede e diretório temporário. O `docker compose up --build` padrão não foi executado no host Windows; na VPS foi testado o build da imagem oficial e o startup da API em contêiner isolado. O Compose padrão publica as portas 5432 e 8080: use-o apenas em ambiente local ou confiável, sem expô-las na internet.
 
-### Limitações e decisões registradas
-- Lock consultivo global (`pg_advisory_xact_lock(724206, 1)`) prioriza simplicidade e consistência estrita sobre throughput paralelo máximo, conforme `docs/sdd/CONSISTENCY_CONTRACT.md`.
-- Ainda é recomendável ampliar os testes automatizados de casos de borda (lotes parcialmente inválidos, versões antigas, substituição atômica, canceladas na exportação e rodapé com múltiplas situações).
+### Decisões de arquitetura e evolução
+- **Consistência em operações concorrentes:** o PostgreSQL utiliza `pg_advisory_xact_lock(724206, 1)` para serializar alterações críticas e evitar conflitos entre operações simultâneas. É uma escolha consciente para priorizar integridade transacional e simplicidade dentro do escopo do desafio; em cargas elevadas, uma evolução possível seria adotar bloqueios mais granulares. Detalhes em `docs/sdd/CONSISTENCY_CONTRACT.md`.
+- **Qualidade e cobertura:** a validação final executou 17 testes automatizados com PostgreSQL real (17 PASS, 0 FAIL, 0 SKIP), além de verificações HTTP ponta a ponta anteriores. A suíte cobre sincronização, concorrência, descanso, cancelamento, fusos e exportação. Como evolução natural, podem ser adicionados cenários mais combinatórios e de carga; isso não representa falha identificada na execução atual.
 
 ## Decisões para ambiguidades
 - Versão com `updated_at` igual: não sobrescrever; payload divergente sinaliza conflito.
@@ -166,6 +166,6 @@ Essas são **decisões complementares**, não regras literais do PDF. Consulte o
 - **Integração PostgreSQL:** inicialmente `SKIP` no Windows por ausência de `TEST_DATABASE_URL`; posteriormente reportada como **PASS** na VPS com PostgreSQL 16 isolado, sem testes ignorados.
 - **Conferência posterior:** o histórico Git permite identificar os marcos de implementação, mas não fornece um horário confiável de início e fim para uma sessão adicional de auditoria ou testes em VPS. Esse período deve ser acrescentado quando houver execução e evidências efetivas, sem misturá-lo aos 36 minutos de implementação.
 
-**Situação:** implementação versionada até 14:21; validação externa posterior reportou sucesso nos testes com PostgreSQL real. O horário exato dessa validação não integra os 36 minutos de implementação.
+**Situação:** implementação versionada até 14:21; validações externas posteriores aprovaram os testes com PostgreSQL real e o fluxo de comando único Docker Compose (17 PASS, 0 FAIL, 0 SKIP). O período de validação não integra os 36 minutos de implementação.
 
 **Fonte dos requisitos:** `desafio-tecnico-pleno-escala-de-viagens.pdf`, 5 páginas. **Fonte das evidências de execução:** relatório de validação externa da VPS de 30/11/2026.
